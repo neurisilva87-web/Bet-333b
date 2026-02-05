@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BetSim Premium - Oficial</title>
+    <link href="https://fonts.googleapis.com" rel="stylesheet">
+    <style>
+        :root {
+            --primary-blue: #001e3c;
+            --secondary-blue: #003366;
+            --accent-gold: #ff9d00;
+            --win-green: #00e676;
+            --loss-red: #ff5252;
+            --bg-gray: #0b1118;
+            --card-gray: #1a242d;
+        }
+
+        body { font-family: 'Inter', sans-serif; background: var(--bg-gray); color: white; margin: 0; user-select: none; }
+
+        /* HEADER */
+        header { 
+            background: linear-gradient(to right, var(--primary-blue), var(--secondary-blue)); padding: 12px 20px; 
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 3px solid var(--accent-gold); position: sticky; top: 0; z-index: 1000;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+        }
+        .brand { font-weight: 900; letter-spacing: -1px; font-size: 22px; }
+        .brand span { color: var(--accent-gold); }
+
+        /* TELAS */
+        .screen { display: none; padding: 15px; max-width: 480px; margin: 0 auto; }
+        .active { display: block; animation: fadeIn 0.3s ease; }
+
+        /* AUTH INTERFACE */
+        .auth-box { background: var(--card-gray); padding: 30px; border-radius: 16px; margin-top: 50px; box-shadow: 0 5px 15px rgba(0,0,0,0.5); }
+        .auth-box h2 { margin-top: 0; text-align: center; color: var(--accent-gold); }
+        input { 
+            width: 100%; padding: 15px; margin: 10px 0; border: 1px solid #344452; 
+            border-radius: 8px; background: #0b1118; color: white; font-size: 16px; 
+            box-sizing: border-box; transition: border-color 0.3s;
+        }
+        input:focus { border-color: var(--accent-gold); outline: none; }
+        .btn-auth { 
+            background: var(--accent-gold); color: var(--primary-blue); border: none; 
+            padding: 15px; width: 100%; border-radius: 8px; font-weight: 900; 
+            cursor: pointer; margin-top: 10px; font-size: 16px;
+            box-shadow: 0 4px 0px #b87a00; /* Botão 3D effect */
+        }
+        .btn-auth:active { box-shadow: none; transform: translateY(4px); }
+
+
+        /* DASHBOARD */
+        .balance-card { 
+            background: linear-gradient(135deg, var(--primary-blue), #004080);
+            padding: 20px; border-radius: 12px; margin-bottom: 20px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+            border: 1px solid var(--secondary-blue);
+        }
+        .balance-label { font-size: 12px; opacity: 0.8; text-transform: uppercase; }
+        .balance-value { font-size: 32px; font-weight: 900; margin: 5px 0; }
+
+        /* GRID DE SLOTS REAIS */
+        .slots-label { font-weight: 900; font-size: 14px; margin: 20px 0 10px; color: #8e99a3; }
+        .slots-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .slot-item { 
+            background: var(--card-gray); border-radius: 12px; overflow: hidden; 
+            border: 2px solid #2d3a48; transition: transform 0.1s, border-color 0.3s;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.5);
+        }
+        .slot-item:hover { border-color: var(--accent-gold); }
+        .slot-item:active { transform: scale(0.98); }
+        
+        .slot-banner { 
+            height: 110px; background-size: cover; background-position: center;
+            background-repeat: no-repeat;
+        }
+
+        .slot-content { padding: 12px; }
+        .slot-name { font-size: 13px; font-weight: bold; margin-bottom: 8px; display: block; }
+        .btn-spin { 
+            background: var(--accent-gold); border: none; color: var(--primary-blue);
+            width: 100%; padding: 10px; border-radius: 6px; font-weight: 900; font-size: 12px;
+            box-shadow: 0 2px 0px #b87a00;
+        }
+
+        /* RANKING VIP */
+        .rank-section { background: var(--card-gray); border-radius: 12px; padding: 15px; margin-top: 25px; }
+        .rank-row { 
+            display: flex; justify-content: space-between; padding: 12px 0;
+            border-bottom: 1px solid #2d3a48; font-size: 14px;
+        }
+        .rank-pos { color: var(--accent-gold); font-weight: 900; margin-right: 10px; }
+
+        /* NOTIFICAÇÃO DE GANHO */
+        #win-toast {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+            background: var(--win-green); color: var(--primary-blue);
+            padding: 15px 30px; border-radius: 50px; font-weight: 900;
+            display: none; z-index: 2000; box-shadow: 0 0 20px rgba(0,230,118,0.8);
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .slot-banner.spin {
+           filter: brightness(0.5) blur(3px);
+           transition: filter 1s ease-out;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="win-toast">BIG WIN! +R$ <span id="toast-val">0</span></div>
+
+    <header>
+        <div class="brand">BET<span>SIM</span></div>
+        <div id="user-status" style="display:none; font-size: 12px; font-weight: bold;">
+            <span id="nav-user">Player</span> 
+            <span style="background: var(--accent-gold); color:black; padding: 2px 6px; border-radius:4px; margin-left:8px;">
+                LV <span id="nav-lv">1</span>
+            </span>
+        </div>
+    </header>
+
+    <!-- Adicionando elementos de áudio (definidos no JS) -->
+    <audio id="audio-bg" loop></audio>
+    <audio id="audio-spin"></audio>
+    <audio id="audio-win"></audio>
+
+    <!-- LOGIN -->
+    <div id="screen-login" class="screen active">
+        <div class="auth-box">
+            <h2>Bem-vindo</h2>
+            <input type="text" id="in-user" placeholder="Usuário">
+            <input type="password" id="in-pass" placeholder="Senha">
+            <button class="btn-auth" onclick="auth('login')">ENTRAR</button>
+            <p style="text-align:center; font-size:12px; color:#8e99a3;" onclick="setScreen('screen-register')">Novo por aqui? <b>Criar conta</b></p>
+        </div>
+    </div>
+
+    <!-- REGISTER -->
+    <div id="screen-register" class="screen">
+        <div class="auth-box">
+            <h2>Cadastro Grátis</h2>
+            <input type="text" id="reg-user" placeholder="Crie seu usuário">
+            <input type="password" id="reg-pass" placeholder="Crie sua senha">
+            <button class="btn-auth" onclick="auth('reg')">CADASTRAR E GANHAR R$ 50</button>
+            <p style="text-align:center; font-size:12px; color:#8e99a3;" onclick="setScreen('screen-login')">Já tem conta? <b>Fazer login</b></p>
+        </div>
+    </div>
+
+    <!-- LOBBY -->
+    <div id="screen-lobby" class="screen">
+        <div class="balance-card">
+            <div class="balance-label">Saldo em Conta</div>
+            <div class="balance-value">R$ <span id="display-banca">0.00</span></div>
+            <div style="font-size:11px; opacity:0.7">Multiplicador VIP Nível <span id="display-lv">1</span>: <b><span id="display-boost">1.0</span>x</b></div>
+        </div>
+
+        <div class="slots-label">POPULARES DA SEMANA</div>
+        <div class="slots-grid" id="slots-container"></div>
+
+        <div class="rank-section">
+            <h3 style="margin-top:0; font-size:16px;">🏆 RANKING DE MILIONÁRIOS</h3>
+            <div id="ranking-list"></div>
+        </div>
+
+        <div style="height:50px"></div>
+    </div>
+
+<script>
+    const DB_KEY = "betsim_pro_v1";
+    let currentUser = null;
+
+    // Configuração dos Slots (URLs de imagens de exemplo)
+    const GAMES = [
+        { id: 'tiger', name: "Fortune Tiger", rtp: 0.96, volt: 10, imgUrl: "https://i.imgur.com" },
+        { id: 'rabbit', name: "Fortune Rabbit", rtp: 0.95, volt: 12, imgUrl: "https://i.imgur.com" },
+        { id: 'ox', name: "Fortune Ox", rtp: 0.94, volt: 15, imgUrl: "https://i.imgur.com" },
+        { id: 'dragon', name: "Fortune Dragon", rtp: 0.96, volt: 8, imgUrl: "https://i.imgur.com" }
+    ];
+
+    // Referências de Áudio e URLs de Exemplo
+    const audioBg = document.getElementById('audio-bg');
+    const audioSpin = document.getElementById('audio-spin');
+    const audioWin = document.getElementById('audio-win');
+
+    // URLs de exemplo (substitua pelas suas .mp3 se quiser)
+    audioBg.src = 'https://www.soundhelix.com';
+    audioSpin.src = 'https://cdn.pixabay.com';
+    audioWin.src = 'https://cdn.pixabay.com';
+
+    function setScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+    
+    function auth(mode) {
+        const db = JSON.parse(localStorage.getItem(DB_KEY)) || {};
+        const u = mode === 'login' ? document.getElementById('in-user').value : document.getElementById('reg-user').value;
+        const p = mode === 'login' ? document.getElementById('in-pass').value : document.getElementById('reg-pass').value;
+
+        if (mode === 'reg') {
+            if (db[u]) return alert("Usuário indisponível");
+            db[u] = { pass: p, banca: 50.00, lv: 1, xp: 0 };
+            localStorage.setItem(DB_KEY, JSON.stringify(db));
+            alert("Conta criada!"); setScreen('screen-login');
+        } else {
+            if (db[u] && db[u].pass === p) {
+                currentUser = u;
+                document.getElementById('user-status').style.display = 'block';
+                setScreen('screen-lobby');
+                // Tenta tocar música de fundo após o login
+                audioBg.volume = 0.3;
+                audioBg.play().catch(e => console.log("Permissão para áudio necessária.")); 
+            } else {
+                alert("Usuário ou senha inválidos.");
+            }
+        }
+        if (currentUser) updateUI();
+    }
+
+    function updateUI() {
+        const db = JSON.parse(localStorage.getItem(DB_KEY));
+        const user = db[currentUser];
+        
+        document.getElementById('nav-user').innerText = currentUser;
+        document.getElementById('nav-lv').innerText = user.lv;
+        document.getElementById('display-banca').innerText = user.banca.toFixed(2);
+        document.getElementById('display-lv').innerText = user.lv;
+        document.getElementById('display-boost').innerText = (1 + (user.lv * 0.1)).toFixed(1);
+        
+        renderSlots();
+        renderRanking();
+    }
+
+    function renderSlots() {
+        const container = document.getElementById('slots-container');
+        container.innerHTML = GAMES.map(game => `
+            <div class="slot-item">
+                <div class="slot-banner" id="banner-${game.id}" style="background-image: url('${game.imgUrl}')"></div>
+                <div class="slot-content">
+                    <span class="slot-name">${game.name}</span>
+                    <button class="btn-spin" onclick="playSlot('${game.id}')">GIRAR R$ 1.00</button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function playSlot(gameId) {
+        const db = JSON.parse(localStorage.getItem(DB_KEY));
+        const user = db[currentUser];
+        const game = GAMES.find(g => g.id === gameId);
+        const banner = document.getElementById(`banner-${gameId}`);
+
+        if (user.banca < 1) return alert("Saldo insuficiente!");
+
+        // Toca o som de giro e desativa botões
+        audioSpin.play();
+        audioBg.volume = 0.1; // Diminui a música de fundo durante o giro
+        banner.classList.add('spin');
+        document.querySelectorAll('.btn-spin').forEach(btn => btn.disabled = true);
+
+
+        setTimeout(() => {
+            banner.classList.remove('spin');
+            document.querySelectorAll('.btn-spin').forEach(btn => btn.disabled = false);
+            audioBg.volume = 0.3; // Retorna o volume normal
+
+            // Lógica de Sorteio
+            user.banca -= 1.00;
+            const winChance = Math.random();
+            const boost = 1 + (user.lv * 0.1);
+
+            if (winChance < 0.2) { 
+                const winAmount = (Math.random() * game.volt * boost) + 2;
+                user.banca += winAmount;
+                showToast(winAmount.toFixed(2));
+                audioWin.play(); // Toca som de vitória
+            }
+
+            // Sistema de XP
+            user.xp += 10;
+            if (user.xp >= user.lv * 100) {
+                user.lv++;
+                user.xp = 0;
+                alert(`UP! Você agora é Nível ${user.lv}! Seu multiplicador aumentou.`);
+            }
+
+            db[currentUser] = user;
+            localStorage.setItem(DB_KEY, JSON.stringify(db));
+            updateUI();
+        }, 1000); 
+    }
+
+    function showToast(val) {
+        const toast = document.getElementById('win-toast');
+        document.getElementById('toast-val').innerText = val;
+        toast.style.display = 'block';
+        setTimeout(() => toast.style.display = 'none', 2000);
+    }
+
+    function renderRanking() {
+        const db = JSON.parse(localStorage.getItem(DB_KEY));
+        const sorted = Object.entries(db)
+            .sort((a, b) => b.banca - a.banca)
+            .slice(0, 5);
+
+        document.getElementById('ranking-list').innerHTML = sorted.map((u, i) => `
+            <div class="rank-row">
+                <span><span class="rank-pos">#${i+1}</span> ${u}</span>
+                <span style="color:var(--win-green)">R$ ${u.banca.toFixed(2)}</span>
+            </div>
+        `).join('');
+    }
+</script>
+</body>
+</html>
